@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberTrace — Attack Propagation Analyzer</title>
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap"
+    rel="stylesheet" />
+
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+
+<body>
+
+
+  <canvas id="matrix-rain"></canvas>
+
+  <nav class="navbar">
+    <div class="nav-logo">
+      <span class="logo-icon">⬡</span>
+      <span class="logo-text">CYBER<span class="accent">TRACE</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#home" class="nav-link active" data-section="home">HOME</a>
+      <a href="#simulator" class="nav-link" data-section="simulator">SIMULATOR</a>
+      <a href="#algorithms" class="nav-link" data-section="algorithms">ALGORITHMS</a>
+      <a href="#structure" class="nav-link" data-section="structure">STRUCTURE</a>
+    </div>
+    <div class="nav-status">
+      <span class="status-dot"></span>
+      <span class="status-text">SYSTEM ONLINE</span>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════════════════════════
+     SECTION 1: HOME / LANDING
+═══════════════════════════════════════ -->
+  <section id="home" class="section active">
+    <div class="hero-container">
+      <div class="hero-badge">DAA PROJECT — GRAPH ALGORITHMS</div>
+      <h1 class="hero-title">
+        <span class="title-line">CYBER ATTACK</span>
+        <span class="title-line accent-line">PROPAGATION</span>
+        <span class="title-line">ANALYZER</span>
+      </h1>
+      <p class="hero-subtitle">
+
+      </p>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <div class="stat-icon">◈</div>
+          <div class="stat-value">BFS/DFS</div>
+          <div class="stat-label">Spread Simulation</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">◈</div>
+          <div class="stat-value">Floyd–Warshall</div>
+          <div class="stat-label">All-Pairs Paths</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">◈</div>
+          <div class="stat-value">Bellman–Ford</div>
+          <div class="stat-label">Risk Propagation</div>
+        </div>
+      </div>
+
+      <div class="hero-buttons">
+        <button class="btn-primary" onclick="navigateTo('simulator')">
+          <span class="btn-glow"></span>
+          ⚡ START SIMULATION
+        </button>
+        <button class="btn-secondary" onclick="runAutoDemo()">
+          ▶ AUTO DEMO MODE
+        </button>
+      </div>
+
+      <!-- Animated network preview -->
+      <div class="hero-network-preview">
+        <div id="mini-network"></div>
+        <div class="preview-label">LIVE NETWORK PREVIEW</div>
+      </div>
+    </div>
+
+    <!-- Threat ticker -->
+    <div class="threat-ticker">
+      <span class="ticker-label">⚠ THREAT FEED</span>
+      <div class="ticker-content">
+        <span>Node 4 compromised via SQL injection ·</span>
+        <span>Lateral movement detected: 192.168.1.12 → 192.168.1.45 ·</span>
+        <span>Shortest path attack vector identified ·</span>
+        <span>Bellman-Ford: negative weight cycle in Zone-C ·</span>
+        <span>BFS scan complete: 8/8 nodes reachable ·</span>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="simulator" class="section">
+    <div class="section-header">
+      <div class="section-tag">// SIMULATION ENGINE</div>
+      <h2 class="section-title">ATTACK <span class="accent">SIMULATOR</span></h2>
+    </div>
+
+    <div class="simulator-layout">
+
+      <!-- LEFT PANEL: Controls -->
+      <div class="control-panel">
+        <div class="panel-block">
+          <div class="panel-block-title">⬡ NODE MANAGER</div>
+          <div class="input-row">
+            <input type="text" id="node-label" class="cyber-input" placeholder="Node label (e.g., Web Server)"
+              maxlength="20" />
+            <button class="btn-add" onclick="addNode()">+ ADD</button>
+          </div>
+          <div id="node-list" class="tag-list"></div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-block-title">⬡ EDGE MANAGER</div>
+          <div class="edge-inputs">
+            <select id="edge-from" class="cyber-select">
+              <option value="">FROM node</option>
+            </select>
+            <span class="edge-arrow">→</span>
+            <select id="edge-to" class="cyber-select">
+              <option value="">TO node</option>
+            </select>
+          </div>
+          <div class="input-row">
+            <input type="number" id="edge-weight" class="cyber-input" placeholder="Weight / Risk score" value="1"
+              min="-10" max="100" />
+            <button class="btn-add" onclick="addEdge()">+ ADD</button>
+          </div>
+          <div id="edge-list" class="edge-list-items"></div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-block-title">⬡ ATTACK CONFIGURATION</div>
+          <div class="config-row">
+            <label class="config-label">Source Node (Attacker Entry)</label>
+            <select id="attack-source" class="cyber-select full-width">
+              <option value="">Select source node</option>
+            </select>
+          </div>
+          <div class="config-row">
+            <label class="config-label">Algorithm</label>
+            <div class="algo-selector">
+              <label class="algo-option">
+                <input type="radio" name="algo" value="bfs" checked />
+                <span class="algo-label">BFS</span>
+              </label>
+              <label class="algo-option">
+                <input type="radio" name="algo" value="dfs" />
+                <span class="algo-label">DFS</span>
+              </label>
+              <label class="algo-option">
+                <input type="radio" name="algo" value="floyd" />
+                <span class="algo-label">Floyd-Warshall</span>
+              </label>
+              <label class="algo-option">
+                <input type="radio" name="algo" value="bellman" />
+                <span class="algo-label">Bellman-Ford</span>
+              </label>
+            </div>
+          </div>
+          <div class="config-row">
+            <label class="config-label">Animation Speed</label>
+            <input type="range" id="anim-speed" min="200" max="2000" value="800" step="100" class="cyber-range" />
+            <span id="speed-label" class="range-label">800ms</span>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button class="btn-primary full" onclick="runSimulation()">
+            <span class="btn-glow"></span>
+            ⚡ RUN SIMULATION
+          </button>
+          <button class="btn-secondary full" onclick="runAutoDemo()">▶ AUTO DEMO</button>
+          <button class="btn-danger full" onclick="resetAll()">✕ RESET ALL</button>
+        </div>
+      </div>
+
+
+      <div class="graph-panel">
+        <div class="graph-header">
+          <span class="graph-title">NETWORK TOPOLOGY</span>
+          <div class="graph-legend">
+            <span class="legend-item"><span class="legend-dot safe"></span>SECURE</span>
+            <span class="legend-item"><span class="legend-dot infected"></span>COMPROMISED</span>
+            <span class="legend-item"><span class="legend-dot source"></span>ATTACK SOURCE</span>
+          </div>
+        </div>
+        <div id="network-graph"></div>
+        <div class="graph-status">
+          <span id="graph-status-text">Add nodes and edges to begin</span>
+          <span id="infection-counter" class="infection-counter">0/0 INFECTED</span>
+        </div>
+
+        <!-- Propagation timeline -->
+        <div class="timeline-panel">
+          <div class="timeline-title">PROPAGATION TIMELINE</div>
+          <div id="timeline-steps" class="timeline-steps"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Results -->
+      <div class="results-panel">
+        <div class="panel-block-title">⬡ ANALYSIS RESULTS</div>
+
+        <div class="result-card" id="result-vulnerable">
+          <div class="result-icon">🎯</div>
+          <div class="result-label">Most Vulnerable Node</div>
+          <div class="result-value" id="rv-value">—</div>
+        </div>
+
+        <div class="result-card" id="result-time">
+          <div class="result-icon">⏱</div>
+          <div class="result-label">Infection Time</div>
+          <div class="result-value" id="rt-value">—</div>
+        </div>
+
+        <div class="result-card" id="result-reach">
+          <div class="result-icon">🌐</div>
+          <div class="result-label">Nodes Reached</div>
+          <div class="result-value" id="rr-value">—</div>
+        </div>
+
+        <!-- Paths table -->
+        <div class="panel-block-title" style="margin-top:1rem;">⬡ SHORTEST PATHS</div>
+        <div id="paths-table" class="paths-table">
+          <div class="paths-empty">Run simulation to see paths</div>
+        </div>
+
+        <!-- Vulnerability chart -->
+        <div class="panel-block-title" style="margin-top:1rem;">⬡ RISK SCORES</div>
+        <div class="chart-wrapper">
+          <canvas id="risk-chart"></canvas>
+        </div>
+
+        <button class="btn-download" onclick="downloadReport()">
+          ⬇ DOWNLOAD REPORT
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+
+  <section id="algorithms" class="section">
+    <div class="section-header">
+      <div class="section-tag">// KNOWLEDGE BASE</div>
+      <h2 class="section-title">ALGORITHM <span class="accent">REFERENCE</span></h2>
+    </div>
+
+    <div class="algo-cards">
+
+      <div class="algo-card">
+        <div class="algo-card-header bfs-color">
+          <span class="algo-card-icon">◉</span>
+          <span class="algo-card-name">Breadth-First Search</span>
+          <span class="algo-badge">BFS</span>
+        </div>
+        <div class="algo-card-body">
+          <p class="algo-desc">BFS explores the network <strong>layer by layer</strong> from the attack source — like a
+            ripple expanding outward. In cyber attack simulation, it models a worm that infects all reachable neighbors
+            before going deeper.</p>
+          <div class="algo-details">
+            <div class="algo-detail-row">
+              <span class="detail-key">Data Structure</span>
+              <span class="detail-val">Queue (FIFO)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Time Complexity</span>
+              <span class="detail-val accent">O(V + E)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Space Complexity</span>
+              <span class="detail-val">O(V)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Use Case</span>
+              <span class="detail-val">Network worm propagation, shortest hop-count paths</span>
+            </div>
+          </div>
+          <div class="algo-code">
+            <pre><span class="kw">def</span> <span class="fn">bfs</span>(graph, source):
+    visited = {source}
+    queue = deque([source])
+    <span class="kw">while</span> queue:
+        node = queue.popleft()
+        <span class="kw">for</span> neighbor <span class="kw">in</span> graph[node]:
+            <span class="kw">if</span> neighbor <span class="kw">not in</span> visited:
+                visited.add(neighbor)
+                queue.append(neighbor)</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-card">
+        <div class="algo-card-header dfs-color">
+          <span class="algo-card-icon">◉</span>
+          <span class="algo-card-name">Depth-First Search</span>
+          <span class="algo-badge">DFS</span>
+        </div>
+        <div class="algo-card-body">
+          <p class="algo-desc">DFS dives <strong>deep into one attack path</strong> before backtracking. Models APT
+            (Advanced Persistent Threat) attacks that target specific high-value systems through a single attack chain.
+          </p>
+          <div class="algo-details">
+            <div class="algo-detail-row">
+              <span class="detail-key">Data Structure</span>
+              <span class="detail-val">Stack (LIFO) / Recursion</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Time Complexity</span>
+              <span class="detail-val accent">O(V + E)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Space Complexity</span>
+              <span class="detail-val">O(V)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Use Case</span>
+              <span class="detail-val">APT simulation, finding all attack paths</span>
+            </div>
+          </div>
+          <div class="algo-code">
+            <pre><span class="kw">def</span> <span class="fn">dfs</span>(graph, node, visited):
+    visited.add(node)
+    <span class="kw">for</span> neighbor <span class="kw">in</span> graph[node]:
+        <span class="kw">if</span> neighbor <span class="kw">not in</span> visited:
+            dfs(graph, neighbor, visited)</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-card">
+        <div class="algo-card-header fw-color">
+          <span class="algo-card-icon">◉</span>
+          <span class="algo-card-name">Floyd-Warshall</span>
+          <span class="algo-badge">FW</span>
+        </div>
+        <div class="algo-card-body">
+          <p class="algo-desc">Computes <strong>shortest paths between ALL pairs</strong> of nodes. Reveals the complete
+            attack surface — which node can reach which other node fastest, and which node is the most central
+            vulnerability.</p>
+          <div class="algo-details">
+            <div class="algo-detail-row">
+              <span class="detail-key">Approach</span>
+              <span class="detail-val">Dynamic Programming</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Time Complexity</span>
+              <span class="detail-val accent">O(V³)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Space Complexity</span>
+              <span class="detail-val">O(V²)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Use Case</span>
+              <span class="detail-val">Full network vulnerability analysis, node centrality</span>
+            </div>
+          </div>
+          <div class="algo-code">
+            <pre><span class="kw">for</span> k <span class="kw">in</span> range(V):
+  <span class="kw">for</span> i <span class="kw">in</span> range(V):
+    <span class="kw">for</span> j <span class="kw">in</span> range(V):
+      dist[i][j] = min(dist[i][j],
+        dist[i][k] + dist[k][j])</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-card">
+        <div class="algo-card-header bf-color">
+          <span class="algo-card-icon">◉</span>
+          <span class="algo-card-name">Bellman-Ford</span>
+          <span class="algo-badge">BF</span>
+        </div>
+        <div class="algo-card-body">
+          <p class="algo-desc">Handles <strong>negative weight edges</strong> — models scenarios where compromising one
+            node reduces the risk/cost to attack another (e.g., gaining credentials). Also detects <strong>negative
+              cycles</strong> (exploit loops).</p>
+          <div class="algo-details">
+            <div class="algo-detail-row">
+              <span class="detail-key">Approach</span>
+              <span class="detail-val">Edge Relaxation</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Time Complexity</span>
+              <span class="detail-val accent">O(V × E)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Space Complexity</span>
+              <span class="detail-val">O(V)</span>
+            </div>
+            <div class="algo-detail-row">
+              <span class="detail-key">Use Case</span>
+              <span class="detail-val">Risk propagation with negative weights, exploit chains</span>
+            </div>
+          </div>
+          <div class="algo-code">
+            <pre><span class="kw">for</span> _ <span class="kw">in</span> range(V - 1):
+  <span class="kw">for</span> (u, v, w) <span class="kw">in</span> edges:
+    <span class="kw">if</span> dist[u] + w &lt; dist[v]:
+      dist[v] = dist[u] + w</pre>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Complexity comparison chart -->
+    <div class="complexity-section">
+      <div class="panel-block-title">⬡ COMPLEXITY COMPARISON</div>
+      <div class="complexity-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Time</th>
+              <th>Space</th>
+              <th>Negative Weights</th>
+              <th>All-Pairs</th>
+              <th>Best For</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bfs-text">BFS</td>
+              <td>O(V+E)</td>
+              <td>O(V)</td>
+              <td>✗</td>
+              <td>✗</td>
+              <td>Worm spread, unweighted graphs</td>
+            </tr>
+            <tr>
+              <td class="dfs-text">DFS</td>
+              <td>O(V+E)</td>
+              <td>O(V)</td>
+              <td>✗</td>
+              <td>✗</td>
+              <td>APT simulation, path finding</td>
+            </tr>
+            <tr>
+              <td class="fw-text">Floyd-Warshall</td>
+              <td>O(V³)</td>
+              <td>O(V²)</td>
+              <td>✓</td>
+              <td>✓</td>
+              <td>Full network analysis</td>
+            </tr>
+            <tr>
+              <td class="bf-text">Bellman-Ford</td>
+              <td>O(V×E)</td>
+              <td>O(V)</td>
+              <td>✓</td>
+              <td>✗</td>
+              <td>Risk propagation, exploit chains</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="structure" class="section">
+    <div class="section-header">
+      <div class="section-tag">// PROJECT ARCHITECTURE</div>
+      <h2 class="section-title">CODE <span class="accent">STRUCTURE</span></h2>
+    </div>
+
+    <div class="structure-layout">
+      <div class="folder-tree">
+        <div class="tree-title">📁 PROJECT DIRECTORY</div>
+        <div class="tree-content">
+          <pre class="tree-code">cyber-attack-analyzer/
+│
+├── <span class="tree-file">app.py</span>              <span class="tree-comment"># Flask backend + all algorithms</span>
+│
+├── templates/
+│   └── <span class="tree-file">index.html</span>      <span class="tree-comment"># Single-page app (all 4 sections)</span>
+│
+├── static/
+│   ├── css/
+│   │   └── <span class="tree-file">style.css</span>   <span class="tree-comment"># Cyber dark theme + animations</span>
+│   └── js/
+│       └── <span class="tree-file">main.js</span>     <span class="tree-comment"># Graph UI, API calls, vis.js</span>
+│
+├── <span class="tree-file">requirements.txt</span>    <span class="tree-comment"># Python dependencies</span>
+└── <span class="tree-file">README.md</span>           <span class="tree-comment"># Setup instructions</span></pre>
+        </div>
+      </div>
+
+      <div class="module-cards">
+        <div class="module-card">
+          <div class="module-icon">🐍</div>
+          <div class="module-name">app.py</div>
+          <div class="module-desc">Flask server hosting 3 routes: <code>/</code> (UI), <code>/api/run</code>
+            (algorithms), <code>/api/demo</code> (sample data). Implements BFS, DFS, Floyd-Warshall, and Bellman-Ford
+            with full comments.</div>
+        </div>
+        <div class="module-card">
+          <div class="module-icon">🌐</div>
+          <div class="module-name">index.html</div>
+          <div class="module-desc">Single-page app with 4 sections: Landing, Simulator Dashboard, Algorithm Reference,
+            and Code Structure. Uses vis.js for interactive graph rendering.</div>
+        </div>
+        <div class="module-card">
+          <div class="module-icon">🎨</div>
+          <div class="module-name">style.css</div>
+          <div class="module-desc">Full dark cyber theme with neon accents, matrix rain canvas animation, responsive
+            grid layout, and smooth CSS transitions throughout.</div>
+        </div>
+        <div class="module-card">
+          <div class="module-icon">⚡</div>
+          <div class="module-name">main.js</div>
+          <div class="module-desc">Handles graph state management, vis.js network rendering, step-by-step infection
+            animation, Chart.js risk charts, and PDF report generation.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="panel-block-title">⬡ SETUP INSTRUCTIONS</div>
+      <div class="setup-steps">
+        <div class="setup-step">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <div class="step-title">Install Dependencies</div>
+            <code class="step-code">pip install flask</code>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <div class="step-title">Run the Server</div>
+            <code class="step-code">python app.py</code>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <div class="step-title">Open Browser</div>
+            <code class="step-code">http://localhost:5000</code>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <div class="step-title">Try Auto Demo</div>
+            <code class="step-code">Click "AUTO DEMO MODE" button</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/js/main.js"></script>
+</body>
+
+</html>
